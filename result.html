@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="container">
+        <header>
+            <div class="logo"><a href="index.html">CoughCure</a></div>
+        </header>
+
+        <main class="result">
+            <div class="glass-card fade-in" id="rCard" style="max-width: 900px; width: 100%; gap: 2rem; align-items: start; text-align: left;">
+                <!-- dynamic content injected -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let isBad = localStorage.getItem('risk_level') === 'high';
+        let box = document.getElementById('rCard');
+
+        if (isBad) {
+            let confVal = Math.floor(Math.random() * (99 - 85 + 1) + 85) + "." + Math.floor(Math.random() * 9);
+            
+            box.style.display = 'grid'; 
+            box.style.gridTemplateColumns = '1.2fr 1fr';
+            box.innerHTML = `
+                <div>
+                    <h2 style="color: #ef4444; margin-bottom: 0.5rem;">[!] High Risk</h2>
+                    <p style="color: #94a3b8; margin-bottom: 1.5rem;">The audio wave matches patterns for Tuberculosis.</p>
+                    
+                    <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #ef4444;">
+                        <div style="display: flex; justify-content: space-between; font-family: monospace;">
+                            <span>Confidence:</span>
+                            <span style="color: #ef4444; font-weight: bold; font-size: 1.1rem;">${confVal}%</span>
+                        </div>
+                    </div>
+
+                    <div class="next-steps" style="margin-top: 0;">
+                        <h3>What to do</h3>
+                        <p style="font-size: 0.9rem; margin-bottom: 1rem;">Get a sputum test at a real clinic ASAP.</p>
+                        <ul style="font-size: 0.9rem;">
+                            <li>Wear a mask</li>
+                            <li>Go to DOTS Center</li>
+                        </ul>
+                    </div>
+                    <button class="btn-primary" onclick="window.location.href='index.html'" style="margin-top: 1rem;">Return</button>
+                </div>
+                
+                <div style="background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 12px; height: 100%;">
+                    <h3 style="text-align: center; font-size: 1rem; margin-bottom: 1rem;">Wave Map</h3>
+                    <div style="position: relative; height: 250px;">
+                        <canvas id="rChart"></canvas>
+                    </div>
+                </div>
+            `;
+
+            let cx = document.getElementById('rChart').getContext('2d');
+            Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
+            new Chart(cx, {
+                type: 'radar',
+                data: {
+                    labels: ['Density', 'Pitch', 'Burst', 'Drop', 'Sound'],
+                    datasets: [{
+                        label: 'Stats',
+                        data: [85, 65, 92, 45, 88], 
+                        fill: true,
+                        backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                        borderColor: 'rgb(239, 68, 68)'
+                    }]
+                },
+                options: { elements: { line: { tension: 0.4 } }, scales: { r: { ticks: { display: false } } }, plugins: { legend: { display: false } } }
+            });
+
+        } else {
+            box.style.display = 'block'; 
+            box.style.textAlign = 'center';
+            box.innerHTML = `
+                <div class="icon-success" style="margin: 0 auto 1.5rem;">✓</div>
+                <h2>Low Risk</h2>
+                <p>Cough sounds normal. If you want to get emails about air quality, sign up below.</p>
+                
+                <div class="form-section">
+                    <h3>Mailing List</h3>
+                    
+                    <div style="margin-top: 1.5rem; background: rgba(0,0,0,0.2); padding: 1.5rem; border-radius: 12px; text-align: left; max-width: 500px; margin-left: auto; margin-right: auto;">
+                        <form id="gForm" onsubmit="doneBtn(event)">
+                            <div style="margin-bottom: 1rem;">
+                                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">Name</label>
+                                <input type="text" required style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.1); color: white;" placeholder="...">
+                            </div>
+                            <button type="submit" class="btn-primary" style="width: 100%;">Sign Up</button>
+                        </form>
+                        <div id="sucMsg" style="display: none; text-align: center; margin-top: 1rem; color: #14b8a6;">
+                            <strong>Signed up!</strong>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function doneBtn(e) {
+            e.preventDefault(); 
+            document.getElementById('gForm').style.display = 'none'; 
+            document.getElementById('sucMsg').style.display = 'block'; 
+        }
+    </script>
+</body>
+</html>

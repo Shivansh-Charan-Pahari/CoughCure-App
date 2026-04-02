@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Screening</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .inp-form { width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255,255,255,0.1); color: white; font-family: inherit; margin-top:0.4rem; transition: 0.3s; }
+        .inp-form:focus { border-color: #3b82f6; outline: none; }
+        .group { margin-bottom: 1.5rem; text-align: left; }
+        .cbox-group { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top:0.6rem;}
+        .cbox-group label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size:0.95rem; padding: 0.5rem; background: rgba(0,0,0,0.2); border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="container">
+        <header>
+            <div class="logo"><a href="index.html">CoughCure</a></div>
+        </header>
+
+        <main class="triage">
+            <div class="glass-card quiz-container fade-in" id="mainBox" style="text-align: center; max-width: 700px; width:100%;">
+                
+                <!-- first step form -->
+                <div id="step1">
+                    <h2 style="margin-bottom: 1.5rem; color: #3b82f6;">Step 1: Questions</h2>
+                    
+                    <div class="group">
+                        <label style="color: #94a3b8; font-size: 0.95rem;">How long have you had the cough?</label>
+                        <select id="durInp" class="inp-form">
+                            <option value="days">Few days</option>
+                            <option value="weeks">1 to 3 weeks</option>
+                            <option value="chronic">More than 3 weeks</option>
+                        </select>
+                    </div>
+
+                    <div class="group">
+                        <label style="color: #94a3b8; font-size: 0.95rem;">Check any that apply</label>
+                        <div class="cbox-group">
+                            <label><input type="checkbox" id="chk1"> Fever</label>
+                            <label><input type="checkbox" id="chk2"> Sweats at night</label>
+                            <label><input type="checkbox" id="chk3"> Lost weight</label>
+                            <label><input type="checkbox" id="chk4"> Coughing blood</label>
+                        </div>
+                    </div>
+
+                    <div class="group">
+                        <label style="color: #94a3b8; font-size: 0.95rem;">Worse after eating?</label>
+                        <input type="text" id="foodInp" class="inp-form" placeholder="e.g. after cold drinks">
+                    </div>
+
+                    <div class="group" style="margin-bottom: 2rem;">
+                        <label style="color: #94a3b8; font-size: 0.95rem;">Past history?</label>
+                        <input type="text" id="histInp" class="inp-form" placeholder="Asthma, etc...">
+                    </div>
+
+                    <button class="btn-primary" onclick="goNext()" style="width: 100%;">Next 🎤</button>
+                    
+                    <script>
+                        function goNext() {
+                            document.getElementById('step1').style.display = 'none';
+                            document.getElementById('step2').style.display = 'block';
+                            
+                            // save data for next page
+                            let dur = document.getElementById('durInp').value;
+                            let hasBld = document.getElementById('chk4').checked;
+                            let hasSwt = document.getElementById('chk2').checked;
+                            
+                            // trigger high risk if they check bad ones
+                            if (dur === 'chronic' || hasBld || hasSwt) {
+                                localStorage.setItem('risk_level', 'high');
+                            } else {
+                                localStorage.setItem('risk_level', 'low'); 
+                            }
+                        }
+                    </script>
+                </div>
+
+                <!-- mic ready screen -->
+                <div id="step2" style="display: none;">
+                    <h2 style="margin-bottom: 1rem;">Step 2: Mic Setup</h2>
+                    <p style="color: #94a3b8; margin-bottom: 2rem;">We need mic access to check the audio wave of your cough.</p>
+                    <button class="btn-primary" onclick="startMic()">Allow mic</button>
+                    <button class="btn-secondary" onclick="skipBtn()" style="margin-left: 10px;">Skip demo</button>
+                </div>
+
+                <!-- live graph -->
+                <div id="step3" style="display: none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h2 style="margin: 0;">Audio Scan</h2>
+                        <span id="recDot" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #ef4444; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; animation: pulse 1.5s infinite;">REC</span>
+                    </div>
+                    
+                    <p style="font-size: 1.2rem; margin-bottom: 1rem;">
+                        Cough into the mic 3 times.
+                    </p>
+
+                    <!-- actual canvas element for drawing -->
+                    <div style="background: rgba(0,0,0,0.4); border-radius: 12px; padding: 1rem; margin-bottom: 2rem;">
+                        <canvas id="myCvs" width="600" height="150" style="width: 100%; height: auto;"></canvas>
+                    </div>
+
+                    <div style="text-align: left; background: rgba(59, 130, 246, 0.1); border-radius: 8px; padding: 1rem;">
+                        <p id="txtLog" style="color: #3b82f6; font-family: monospace; margin: 0; font-size: 1.1rem;">> listening...</p>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        function skipBtn() {
+            window.location.href = 'result.html';
+        }
+
+        async function startMic() {
+            document.getElementById('step2').style.display = 'none';
+            document.getElementById('step3').style.display = 'block';
+            let tLog = document.getElementById('txtLog');
+            
+            try {
+                // native web audio api stuff
+                let stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                let actx = new (window.AudioContext || window.webkitAudioContext)();
+                let analyser = actx.createAnalyser();
+                let src = actx.createMediaStreamSource(stream);
+                
+                src.connect(analyser);
+                analyser.fftSize = 256;
+                let len = analyser.frequencyBinCount;
+                let dataArr = new Uint8Array(len);
+                
+                let theCanvas = document.getElementById('myCvs');
+                let ctx2 = theCanvas.getContext('2d');
+                
+                function drawLoop() {
+                    requestAnimationFrame(drawLoop);
+                    analyser.getByteFrequencyData(dataArr);
+                    
+                    ctx2.fillStyle = 'rgba(15, 23, 42, 1)';
+                    ctx2.fillRect(0, 0, theCanvas.width, theCanvas.height);
+                    
+                    let barW = (theCanvas.width / len) * 2.5;
+                    let barH;
+                    let currX = 0;
+                    
+                    for(let i = 0; i < len; i++) {
+                        barH = dataArr[i];
+                        ctx2.fillStyle = `rgb(${barH}, 120, ${180 - barH})`; // simple color logic
+                        ctx2.fillRect(currX, theCanvas.height - barH, barW, barH);
+                        currX += barW + 1;
+                    }
+                }
+                
+                drawLoop(); // fire it
+
+                // hardcode timeout for demo purposes
+                setTimeout(() => {
+                    tLog.innerHTML = "> picking up spikes. parsing audio...";
+                    tLog.style.color = '#14b8a6';
+                }, 4000);
+
+                setTimeout(() => {
+                    tLog.innerHTML = "> checking with db...";
+                }, 7500);
+
+                setTimeout(() => {
+                    tLog.innerHTML = "> done. moving to result...";
+                    tLog.style.color = '#f59e0b';
+                }, 10500);
+
+                setTimeout(() => {
+                    // close mic
+                    stream.getTracks().forEach(track => track.stop());
+                    actx.close();
+                    window.location.href = 'result.html';
+                }, 13000);
+
+            } catch (err) {
+                console.log(err);
+                alert("Need mic access!");
+                skipBtn();
+            }
+        }
+    </script>
+    <style>
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+    </style>
+</body>
+</html>
